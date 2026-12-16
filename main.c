@@ -53,6 +53,7 @@ typedef struct {
     unsigned int sp;
     unsigned int miss;
     /* [과제 3] EDF: 여기를 수정 */
+    unsigned int deadline;
 } tcb_t;
 
 tcb_t tcb[MAX_TASK + 1];
@@ -235,9 +236,7 @@ void log_line(const char *pre, int n, const char *post, int m)
 static int higher_prio(int a, int b)
 {
     /* [과제 3] EDF: 여기를 수정 */
-    if (tcb[a].period != tcb[b].period) return tcb[a].period < tcb[b].period;
-    if (tcb[a].exec   != tcb[b].exec)   return tcb[a].exec   < tcb[b].exec;
-    return a < b;
+    return tcb[a].deadline < tcb[b].deadline;
 }
 
 static void release_tasks(void)
@@ -249,8 +248,10 @@ static void release_tasks(void)
         if (t->state == T_WAITING) {
             t->state  = T_READY;
             t->remain = t->exec_ticks;
+            t->deadline = tick_count + t->period;
         } else if (t->remain == 0) {
             t->pending = 1;
+            t->deadline = tick_count + t->period;
         } else {
             t->miss++;
             log_line("TASK ", id, " DEADLINE MISS-MISS-MISS-MISS-MISS-MISS-MISS", (int)t->miss);
@@ -396,6 +397,7 @@ int create_task(void (*func)(int, unsigned int), unsigned int period_ticks, unsi
     t->pending = 0;
     t->state  = T_READY;
     t->miss   = 0;
+    t->deadline = period_ticks;
     /* [과제 3] EDF: 여기를 수정 */
 
     unsigned int *frame = (unsigned int *)&stacks[id - 1][STACK_SIZE] - FRAME_WORDS;
